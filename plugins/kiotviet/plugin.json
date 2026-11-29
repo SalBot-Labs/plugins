@@ -1,0 +1,96 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "salbot-kiotviet-plugin",
+  "version": "0.0.1",
+  "description": "Agent Plugin for KiotViet Retail and FnB with MCP tools and skills",
+  "author": {
+    "name": "Toan Doan",
+    "email": "toandev.95@gmail.com"
+  },
+  "homepage": "https://github.com/SalBot-Labs/plugins/tree/main/plugins/kiotviet#readme",
+  "repository": "https://github.com/SalBot-Labs/plugins",
+  "license": "MIT",
+  "extensions": {
+    "vn.salbot.app": {
+      "mcpServers": {
+        "kiotviet": {
+          "title": "KiotViet",
+          "configuration": {
+            "schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "retailer": {
+                  "type": "string",
+                  "title": "Gian hàng",
+                  "description": "Tên gian hàng trước .kiotviet.vn.",
+                  "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+                },
+                "edition": {
+                  "type": "string",
+                  "title": "Phiên bản",
+                  "enum": ["retail", "fnb"],
+                  "default": "retail",
+                  "description": "retail: bán lẻ; fnb: nhà hàng, quán ăn."
+                },
+                "clientId": {
+                  "type": "string",
+                  "title": "Client ID",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "clientSecret": {
+                  "type": "string",
+                  "title": "Client Secret",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "writeOnly": true
+                },
+                "accessToken": {
+                  "type": "string",
+                  "title": "Access token",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "writeOnly": true,
+                  "description": "Dùng thay Client ID/Secret. Cần thay token khi hết hạn."
+                }
+              },
+              "required": ["retailer", "edition"],
+              "oneOf": [
+                {
+                  "title": "Client ID và Client Secret",
+                  "required": ["clientId", "clientSecret"],
+                  "not": {
+                    "required": ["accessToken"]
+                  }
+                },
+                {
+                  "title": "Access token",
+                  "required": ["accessToken"],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": ["clientId"]
+                      },
+                      {
+                        "required": ["clientSecret"]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "env": {
+              "KIOTVIET_RETAILER": "retailer",
+              "KIOTVIET_EDITION": "edition",
+              "KIOTVIET_CLIENT_ID": "clientId",
+              "KIOTVIET_CLIENT_SECRET": "clientSecret",
+              "KIOTVIET_ACCESS_TOKEN": "accessToken"
+            }
+          }
+        }
+      }
+    }
+  }
+}

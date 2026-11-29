@@ -1,0 +1,66 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "salbot-meta-plugin",
+  "version": "0.0.1",
+  "description": "Agent Plugin for Meta Business with MCP tools and skills",
+  "author": {
+    "name": "Toan Doan",
+    "email": "toandev.95@gmail.com"
+  },
+  "homepage": "https://github.com/SalBot-Labs/plugins/tree/main/plugins/meta#readme",
+  "repository": "https://github.com/SalBot-Labs/plugins",
+  "license": "MIT",
+  "extensions": {
+    "vn.salbot.app": {
+      "mcpServers": {
+        "meta": {
+          "title": "Meta",
+          "configuration": {
+            "schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "accessToken": {
+                  "type": "string",
+                  "title": "Meta access token",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "writeOnly": true,
+                  "description": "User hoặc System User token với quyền cho tài sản cần dùng."
+                },
+                "threadsToken": {
+                  "type": "string",
+                  "title": "Threads access token",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "writeOnly": true,
+                  "description": "Token riêng cho Threads; không dùng chung token Meta."
+                },
+                "graphVersion": {
+                  "type": "string",
+                  "title": "Phiên bản Graph API",
+                  "pattern": "^v[0-9]+\\.[0-9]+$",
+                  "default": "v26.0"
+                }
+              },
+              "anyOf": [
+                {
+                  "required": ["accessToken"]
+                },
+                {
+                  "required": ["threadsToken"]
+                }
+              ]
+            },
+            "env": {
+              "META_ACCESS_TOKEN": "accessToken",
+              "THREADS_ACCESS_TOKEN": "threadsToken",
+              "META_GRAPH_API_VERSION": "graphVersion"
+            }
+          }
+        }
+      }
+    }
+  }
+}
