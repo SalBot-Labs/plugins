@@ -19,7 +19,7 @@ export function registerPageTools(server, client) {
     {
       title: "List Facebook Pages",
       description:
-        "List Facebook Pages managed by the selected Meta account, including their IDs, names, categories and follower counts. Call this before Page publishing or other operations that need cached Page tokens. Tokens are cached internally and never included in the returned result. Pass the returned Page id as page_id to subsequent Page tools; this tool does not change accounts or provide Instagram access.",
+        "List Facebook Pages managed by the selected Meta account, including their IDs, names, categories and follower counts. Call this before Page publishing or other operations that need cached Page tokens. Tokens are cached internally and never included in the returned result. Pass the returned Page id as page_id to subsequent Page tools; this tool does not change accounts.",
       inputSchema: z
         .object({
           limit: z.number().int().min(1).max(100).default(20),
@@ -73,10 +73,6 @@ export function registerPageTools(server, client) {
           lines.push(`- **Followers**: ${formatNumber(page.followers_count)}`);
           lines.push(`- **Likes (fans)**: ${formatNumber(page.fan_count)}`);
           if (page.link) lines.push(`- **URL**: ${page.link}`);
-          if (page.instagram_business_account)
-            lines.push(
-              `- **Instagram Account ID**: \`${page.instagram_business_account.id}\``,
-            );
           lines.push("");
         }
         lines.push(
@@ -136,9 +132,6 @@ export function registerPageTools(server, client) {
           page.link ? `- **URL**: ${page.link}` : "",
           page.description ? `- **Description**: ${page.description}` : "",
           page.about ? `- **About**: ${page.about}` : "",
-          page.instagram_business_account
-            ? `- **Instagram Account**: \`${page.instagram_business_account.id}\``
-            : "- **Instagram**: Not linked",
         ]
           .filter(Boolean)
           .join("\n");
@@ -1514,44 +1507,6 @@ Args:
         return errorResult(error);
       }
     },
-  );
-  registerMetaTool(
-    server,
-    client,
-    "meta_get_page_fan_demographics",
-    {
-      title: "Get Page Fan Demographics",
-      description: `Reports retirement of legacy Page fan demographic metrics. Meta retired all four accepted selectors. City/country alternatives are page_follows_city/page_follows_country; age/gender and locale have no documented replacement. No Graph API request is sent. Consult current Page Insights documentation for supported replacement metrics and periods.`,
-      inputSchema: z
-        .object({
-          page_id: z.string(),
-          metric: z
-            .enum([
-              "page_fans_city",
-              "page_fans_country",
-              "page_fans_gender_age",
-              "page_fans_locale",
-            ])
-            .default("page_fans_gender_age"),
-          response_format: ResponseFormatSchema,
-        })
-        .strict(),
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: true,
-      },
-    },
-    async ({ metric }) => ({
-      content: [
-        {
-          type: "text",
-          text: `The ${metric} metric is retired. See https://developers.facebook.com/documentation/pages-api/platforminsights/page/deprecated-metrics/ for replacements. No request was sent; verify a replacement's period before using meta_get_page_insights.`,
-        },
-      ],
-      isError: true,
-    }),
   );
   registerMetaTool(
     server,
@@ -3507,195 +3462,6 @@ Notes:
             },
           ],
         };
-      } catch (error) {
-        return errorResult(error);
-      }
-    },
-  );
-  registerMetaTool(
-    server,
-    client,
-    "meta_cross_post",
-    {
-      title: "Cross-Post to Facebook Page & Instagram",
-      description: `Publishes the same content to both a Facebook Page and Instagram simultaneously.
-
-Requires: meta_list_pages must be called first to load page tokens.
-
-Args:
-  - page_id (string): Facebook Page ID
-  - ig_account_id (string): Instagram professional account ID
-  - message (string): Text content (used as FB post text and IG caption)
-  - image_url (string, optional): Public image URL — creates photo posts on both platforms
-  - video_url (string, optional): Public video URL — creates Reels on both platforms
-
-Logic:
-  - If image_url: FB photo post + IG photo post (parallel)
-  - If video_url: FB Reel + IG Reel (parallel)
-  - If text only: FB text post only (IG doesn't support text-only posts)
-  - Uses Promise.allSettled so one platform failing doesn't block the other
-
-Returns: Results from both platforms (which succeeded, which failed).`,
-      inputSchema: z
-        .object({
-          page_id: z.string().describe("Facebook Page ID"),
-          ig_account_id: z
-            .string()
-            .describe("Instagram professional account ID"),
-          message: z
-            .string()
-            .min(1)
-            .describe("Text content / caption for both platforms"),
-          image_url: z
-            .string()
-            .url()
-            .optional()
-            .describe("Public image URL for photo posts"),
-          video_url: z
-            .string()
-            .url()
-            .optional()
-            .describe("Public video URL for Reels"),
-          response_format: ResponseFormatSchema,
-        })
-        .strict(),
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: false,
-        idempotentHint: false,
-        openWorldHint: true,
-      },
-    },
-    async ({
-      page_id,
-      ig_account_id,
-      message,
-      image_url,
-      video_url,
-      response_format,
-    }) => {
-      try {
-        const pageToken = client.requirePageToken(page_id);
-        const fbPromise = (async () => {
-          if (image_url) {
-            const result = await client.post(
-              `/${page_id}/photos`,
-              { url: image_url, message },
-              pageToken,
-            );
-            return {
-              platform: "Facebook Photo",
-              id: result.post_id ?? result.id,
-            };
-          } else if (video_url) {
-            const result = await client.publishPageReel(
-              page_id,
-              video_url,
-              message,
-            );
-            return { platform: "Facebook Reel", id: result.id };
-          } else {
-            const result = await client.post(
-              `/${page_id}/feed`,
-              { message },
-              pageToken,
-            );
-            return { platform: "Facebook Post", id: result.id };
-          }
-        })();
-        const igPromise = (async () => {
-          if (image_url) {
-            const container = await client.post(`/${ig_account_id}/media`, {
-              image_url,
-              caption: message,
-            });
-            const result = await client.post(
-              `/${ig_account_id}/media_publish`,
-              { creation_id: container.id },
-            );
-            return { platform: "Instagram Photo", id: result.id };
-          } else if (video_url) {
-            const container = await client.post(`/${ig_account_id}/media`, {
-              media_type: "REELS",
-              video_url,
-              caption: message,
-              share_to_feed: true,
-            });
-            const statusCode = await client.pollContainerStatus(
-              container.id,
-              "instagram",
-            );
-            if (statusCode !== "FINISHED") {
-              throw new Error(
-                `Instagram container status: ${statusCode} (not FINISHED)`,
-              );
-            }
-            const result = await client.post(
-              `/${ig_account_id}/media_publish`,
-              { creation_id: container.id },
-            );
-            return { platform: "Instagram Reel", id: result.id };
-          } else {
-            return null;
-          }
-        })();
-        const [fbResult, igResult] = await Promise.allSettled([
-          fbPromise,
-          igPromise,
-        ]);
-        if (response_format === "json") {
-          const json = {
-            facebook:
-              fbResult.status === "fulfilled"
-                ? { success: true, ...fbResult.value }
-                : {
-                    success: false,
-                    error: fbResult.reason?.message ?? String(fbResult.reason),
-                  },
-            instagram:
-              igResult.status === "fulfilled"
-                ? igResult.value
-                  ? { success: true, ...igResult.value }
-                  : {
-                      success: true,
-                      skipped: true,
-                      reason: "Text-only posts not supported on Instagram",
-                    }
-                : {
-                    success: false,
-                    error: igResult.reason?.message ?? String(igResult.reason),
-                  },
-          };
-          return {
-            content: [{ type: "text", text: JSON.stringify(json, null, 2) }],
-          };
-        }
-        const lines = ["# Cross-Post Results", ""];
-        if (fbResult.status === "fulfilled") {
-          lines.push(
-            `**${fbResult.value.platform}**: Published — ID \`${fbResult.value.id}\``,
-          );
-        } else {
-          lines.push(
-            `**Facebook**: Failed — ${fbResult.reason?.message ?? "Unknown error"}`,
-          );
-        }
-        if (igResult.status === "fulfilled") {
-          if (igResult.value) {
-            lines.push(
-              `**${igResult.value.platform}**: Published — ID \`${igResult.value.id}\``,
-            );
-          } else {
-            lines.push(
-              "**Instagram**: Skipped (text-only posts not supported on Instagram)",
-            );
-          }
-        } else {
-          lines.push(
-            `**Instagram**: Failed — ${igResult.reason?.message ?? "Unknown error"}`,
-          );
-        }
-        return { content: [{ type: "text", text: lines.join("\n") }] };
       } catch (error) {
         return errorResult(error);
       }

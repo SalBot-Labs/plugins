@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "salbot-kiotviet-plugin",
-  "version": "0.0.1",
-  "description": "Agent Plugin for KiotViet Retail and FnB with MCP tools and skills",
+  "version": "0.0.2",
+  "description": "Quản lý bán hàng, tồn kho, đơn hàng và khách hàng cho cửa hàng, nhà hàng và quán ăn.",
   "author": {
     "name": "Toan Doan",
     "email": "toandev.95@gmail.com"
@@ -36,37 +36,37 @@
                 },
                 "clientId": {
                   "type": "string",
-                  "title": "Client ID",
+                  "title": "Mã ứng dụng (Client ID)",
                   "minLength": 1,
                   "pattern": "\\S"
                 },
                 "clientSecret": {
                   "type": "string",
-                  "title": "Client Secret",
+                  "title": "Khóa bí mật (Client Secret)",
                   "minLength": 1,
                   "pattern": "\\S",
                   "writeOnly": true
                 },
                 "accessToken": {
                   "type": "string",
-                  "title": "Access token",
+                  "title": "Mã truy cập",
                   "minLength": 1,
                   "pattern": "\\S",
                   "writeOnly": true,
-                  "description": "Dùng thay Client ID/Secret. Cần thay token khi hết hạn."
+                  "description": "Dùng thay mã ứng dụng và khóa bí mật. Cần thay mã khi hết hạn."
                 }
               },
               "required": ["retailer", "edition"],
               "oneOf": [
                 {
-                  "title": "Client ID và Client Secret",
+                  "title": "Mã ứng dụng và khóa bí mật",
                   "required": ["clientId", "clientSecret"],
                   "not": {
                     "required": ["accessToken"]
                   }
                 },
                 {
-                  "title": "Access token",
+                  "title": "Mã truy cập",
                   "required": ["accessToken"],
                   "not": {
                     "anyOf": [

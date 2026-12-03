@@ -87,7 +87,7 @@ No arguments needed — inspects the META_ACCESS_TOKEN configured in your MCP en
       title: "Meta MCP Health Check",
       description: `Checks the health of the Meta MCP server: token status, cached tokens, API connectivity.
 
-Returns: Token validity, number of cached page tokens, Threads token status, and API reachability.`,
+Returns: Token validity, number of cached page tokens, and API reachability.`,
       inputSchema: z
         .object({
           response_format: ResponseFormatSchema,
@@ -108,10 +108,6 @@ Returns: Token validity, number of cached page tokens, Threads token status, and
         checks["META_ACCESS_TOKEN"] = hasToken
           ? "Configured"
           : "NOT SET — add to MCP env config";
-        // Check if Threads token is configured
-        checks["THREADS_ACCESS_TOKEN"] = client.hasThreadsToken()
-          ? "Configured"
-          : "Not set (optional)";
         // Check cached page tokens
         checks["Cached page tokens"] = `${client.getPageTokenCount()} pages`;
         // Check API connectivity
@@ -124,16 +120,6 @@ Returns: Token validity, number of cached page tokens, Threads token status, and
           }
         } else {
           checks["Graph API"] = "Skipped (no token)";
-        }
-        if (client.hasThreadsToken()) {
-          try {
-            await client.threadsGet("/me", { fields: "id" });
-            checks["Threads API"] = "Connected";
-          } catch {
-            checks["Threads API"] = "ERROR — Threads token may be invalid";
-          }
-        } else {
-          checks["Threads API"] = "Skipped (no token)";
         }
         if (response_format === "json") {
           return {

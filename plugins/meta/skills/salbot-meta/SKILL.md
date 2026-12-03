@@ -1,6 +1,6 @@
 ---
 name: salbot-meta
-description: Thực hiện tác vụ Meta qua MCP khi cần quản lý Facebook Pages/Messenger, Instagram, Threads, quảng cáo, danh mục sản phẩm hoặc báo cáo kinh doanh.
+description: Thực hiện tác vụ Meta qua MCP khi cần quản lý Facebook Pages/Messenger, quảng cáo, danh mục sản phẩm hoặc báo cáo kinh doanh.
 ---
 
 # SalBot Meta
@@ -10,7 +10,6 @@ description: Thực hiện tác vụ Meta qua MCP khi cần quản lý Facebook 
 Đọc description và input schema của các tool liên quan đang có trong phiên để chọn thao tác, điều kiện và tham số. Dùng cơ chế tìm tool của host nếu có; chỉ mở rộng tìm kiếm khi chưa tìm được thao tác phù hợp. Danh mục của phiên là nguồn xác định khả năng hiện có.
 
 - **Page và Messenger:** dùng `meta_list_pages` khi cần xác định Page hoặc chưa nạp Page token. Khi trả lời inbox, đọc hội thoại đúng Page; conversation ID và recipient ID là hai loại khác nhau.
-- **Instagram và Threads:** chọn đúng nền tảng và account ID. Threads dùng token riêng; Page ID không thay thế Instagram/Threads account ID.
 - **Quảng cáo:** dùng `meta_list_ad_accounts` nếu chưa xác định tài khoản, tiền tệ hoặc múi giờ. Sửa trực tiếp cấp đối tượng được yêu cầu; chỉ dựng chuỗi campaign → ad set → ad khi cần tạo mới, tái sử dụng creative phù hợp.
 - **Commerce, Conversions, báo cáo và biểu đồ:** chọn tool theo đối tượng và kết quả cần đạt. Đọc điều kiện riêng của tool về dữ liệu đầu vào, test code hoặc dịch vụ nhận dữ liệu.
 

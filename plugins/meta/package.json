@@ -1,7 +1,7 @@
 {
   "name": "@salbot/meta-plugin",
-  "version": "0.0.1",
-  "description": "Agent Plugin for Meta Business with MCP tools and skills",
+  "version": "0.0.5",
+  "description": "Quản lý trang Facebook, tin nhắn Messenger và quảng cáo Meta.",
   "type": "module",
   "license": "MIT",
   "engines": {

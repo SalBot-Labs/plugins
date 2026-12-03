@@ -13,11 +13,10 @@ Configuration is read from the MCP process environment.
 Optional: --config FILE reads a JSON object instead of the environment.
 Configuration:
   META_ACCESS_TOKEN       Meta User/System User access token
-  THREADS_ACCESS_TOKEN    Separate token for Threads tools (optional)
   META_GRAPH_API_VERSION  Version, default v26.0
 Use a token with permissions for the tools you need. Page tokens are cached
 in memory after meta_list_pages. Set a replacement token and restart when
-it expires. For Threads-only use, only THREADS_ACCESS_TOKEN is required.
+it expires.
 `;
 
 async function main() {
@@ -50,7 +49,6 @@ async function main() {
   }
   const config = readConfig(environment);
   delete process.env.META_ACCESS_TOKEN;
-  delete process.env.THREADS_ACCESS_TOKEN;
   const handle = serveStdio(() => createServer(config), {
     onerror: () => console.error("MCP transport error."),
   });

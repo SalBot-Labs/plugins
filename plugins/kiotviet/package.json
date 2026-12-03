@@ -1,7 +1,7 @@
 {
   "name": "@salbot/kiotviet-plugin",
-  "version": "0.0.1",
-  "description": "Agent Plugin for KiotViet Retail and FnB with MCP tools and skills",
+  "version": "0.0.2",
+  "description": "Quản lý bán hàng, tồn kho, đơn hàng và khách hàng cho cửa hàng, nhà hàng và quán ăn.",
   "type": "module",
   "license": "MIT",
   "engines": {

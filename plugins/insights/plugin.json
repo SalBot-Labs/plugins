@@ -1,0 +1,78 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "salbot-insights-plugin",
+  "version": "0.0.5",
+  "description": "Tổng hợp dữ liệu tin nhắn, bài viết và quảng cáo Facebook để báo cáo, đánh giá hội thoại và bảo vệ ngân sách.",
+  "author": {
+    "name": "Toan Doan",
+    "email": "toandev.95@gmail.com"
+  },
+  "repository": "https://github.com/SalBot-Labs/plugins",
+  "license": "MIT",
+  "extensions": {
+    "vn.salbot.app": {
+      "mcpServers": {
+        "insights": {
+          "title": "SalBot Insights",
+          "configuration": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "warehouse": {
+                  "type": "string",
+                  "title": "Tên kho dữ liệu",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                  "description": "Ví dụ: cua-hang-a. Các kết nối cùng tên kho dùng chung dữ liệu; đặt lại tên này để mở kho cũ."
+                },
+                "pageToken": {
+                  "type": "string",
+                  "title": "Mã truy cập trang Facebook",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "writeOnly": true,
+                  "description": "Mã của trang Facebook, có quyền đọc tin nhắn và bài viết. Mỗi trang dùng một kết nối."
+                },
+                "adsToken": {
+                  "type": "string",
+                  "title": "Token quảng cáo",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "writeOnly": true,
+                  "description": "Không bắt buộc. Mã của người dùng hoặc tài khoản hệ thống có quyền ads_read; cần ads_management để tạm dừng hoặc bật lại nhóm quảng cáo."
+                },
+                "adAccounts": {
+                  "type": "string",
+                  "title": "Tài khoản quảng cáo",
+                  "pattern": "^(act_)?\\d+([\\s,]+(act_)?\\d+)*$",
+                  "description": "Không bắt buộc. ID tài khoản, cách nhau bằng dấu phẩy; bỏ trống để đọc mọi tài khoản token thấy."
+                },
+                "timezone": {
+                  "type": "string",
+                  "title": "Múi giờ báo cáo",
+                  "default": "Asia/Ho_Chi_Minh"
+                }
+              },
+              "required": ["warehouse"],
+              "anyOf": [
+                {
+                  "required": ["pageToken"]
+                },
+                {
+                  "required": ["adsToken"]
+                }
+              ]
+            },
+            "env": {
+              "INSIGHTS_WAREHOUSE": "warehouse",
+              "INSIGHTS_TIMEZONE": "timezone",
+              "META_PAGE_TOKEN": "pageToken",
+              "META_ADS_TOKEN": "adsToken",
+              "META_AD_ACCOUNTS": "adAccounts"
+            }
+          }
+        }
+      }
+    }
+  }
+}

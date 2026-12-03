@@ -1,30 +1,25 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { setTimeout as delay } from "node:timers/promises";
-import { GRAPH_API_VERSION, THREADS_API_BASE } from "./constants.js";
+import { GRAPH_API_VERSION } from "./constants.js";
 import { z } from "zod";
 
 export interface MetaConfig {
   accessToken: string;
-  threadsToken?: string;
   graphVersion: string;
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): MetaConfig {
   const parsed = z
     .object({
-      accessToken: z.string(),
-      threadsToken: z.string().min(1).optional(),
+      accessToken: z.string().min(1),
       graphVersion: z.string().regex(/^v[0-9]+\.[0-9]+$/),
     })
-    .refine((value) => Boolean(value.accessToken || value.threadsToken))
     .safeParse({
       accessToken: env.META_ACCESS_TOKEN?.trim() ?? "",
-      threadsToken: env.THREADS_ACCESS_TOKEN?.trim() || undefined,
       graphVersion: env.META_GRAPH_API_VERSION ?? GRAPH_API_VERSION,
     });
   if (!parsed.success)
     throw new Error(
-      "Set META_ACCESS_TOKEN or THREADS_ACCESS_TOKEN in --config or the MCP process environment. META_GRAPH_API_VERSION must look like v26.0. See --help.",
+      "Set META_ACCESS_TOKEN in --config or the MCP process environment. META_GRAPH_API_VERSION must look like v26.0. See --help.",
     );
   return parsed.data;
 }
@@ -52,7 +47,7 @@ export function formatApiError(error: unknown): string {
     if (error.code === 190 || error.status === 401)
       return (
         prefix +
-        "The access token was rejected. Update META_ACCESS_TOKEN (THREADS_ACCESS_TOKEN for Threads) in your MCP configuration and restart this server."
+        "The access token was rejected. Update META_ACCESS_TOKEN in your MCP configuration and restart this server."
       );
     if (error.code === 10 || error.code === 200 || error.status === 403)
       return (
@@ -82,11 +77,7 @@ export class MetaApiClient {
   private readonly requests = new AsyncLocalStorage<AbortSignal>();
 
   constructor(private readonly config: MetaConfig) {
-    this.secrets = new Set(
-      [config.accessToken, config.threadsToken].filter(
-        (token): token is string => Boolean(token),
-      ),
-    );
+    this.secrets = new Set([config.accessToken]);
   }
 
   run<T>(signal: AbortSignal, call: () => Promise<T>): Promise<T> {
@@ -205,80 +196,20 @@ export class MetaApiClient {
   getUserToken(): string {
     return this.config.accessToken;
   }
-  getPageToken(pageId: string): string | undefined {
-    return this.pageTokens.get(pageId);
-  }
   getPageTokenCount(): number {
     return this.pageTokens.size;
   }
   getGraphVersion(): string {
     return this.config.graphVersion;
   }
-  hasThreadsToken(): boolean {
-    return Boolean(this.config.threadsToken);
-  }
-
   debugToken() {
     return this.request(
       "GET",
       "/debug_token",
       this.config.accessToken,
       { input_token: this.config.accessToken },
-      false,
       true,
     );
-  }
-
-  threadsGet(path: string, params: Record<string, unknown> = {}) {
-    return this.request("GET", path, this.requireThreadsToken(), params, true);
-  }
-
-  threadsPost(path: string, fields: Record<string, unknown> = {}) {
-    return this.request("POST", path, this.requireThreadsToken(), fields, true);
-  }
-
-  threadsDelete(path: string) {
-    return this.request("DELETE", path, this.requireThreadsToken(), {}, true);
-  }
-
-  async publishThreadsContainer(userId: string, containerId: string) {
-    const status = await this.pollContainerStatus(containerId, "threads");
-    if (status !== "FINISHED")
-      throw new Error(
-        `Threads container ${containerId} is ${status}; it was not published. Inspect the existing container before retrying.`,
-      );
-    return this.threadsPost(`/${userId}/threads_publish`, {
-      creation_id: containerId,
-    });
-  }
-
-  private requireThreadsToken(): string {
-    if (!this.config.threadsToken)
-      throw new Error(
-        "Set THREADS_ACCESS_TOKEN in your MCP server environment to use Threads tools.",
-      );
-    return this.config.threadsToken;
-  }
-
-  async pollContainerStatus(
-    containerId: string,
-    platform = "instagram",
-    maxAttempts = 12,
-  ): Promise<string> {
-    const field = platform === "threads" ? "status" : "status_code";
-    let status = "IN_PROGRESS";
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const result =
-        platform === "threads"
-          ? await this.threadsGet(`/${containerId}`, { fields: field })
-          : await this.get(`/${containerId}`, { fields: field });
-      status =
-        typeof result[field] === "string" ? result[field] : "IN_PROGRESS";
-      if (status !== "IN_PROGRESS") return status;
-      if (attempt + 1 < maxAttempts)
-        await delay(5000, undefined, { signal: this.requests.getStore() });
-    }
-    return status;
   }
 
   async postUploadUrl(uploadUrl: string, fileUrl: string, token: string) {
@@ -400,7 +331,6 @@ export class MetaApiClient {
     path: string,
     token: string,
     params: Record<string, unknown>,
-    threads = false,
     inspectToken = false,
   ): Promise<Record<string, unknown>> {
     if (!token)
@@ -420,7 +350,7 @@ export class MetaApiClient {
       throw new Error("Invalid Meta resource ID or path.");
     }
     const url = new URL(
-      `${threads ? THREADS_API_BASE : `https://graph.facebook.com/${this.config.graphVersion}`}${path}`,
+      `https://graph.facebook.com/${this.config.graphVersion}${path}`,
     );
     const fields = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {

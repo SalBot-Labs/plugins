@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "salbot-meta-plugin",
-  "version": "0.0.1",
-  "description": "Agent Plugin for Meta Business with MCP tools and skills",
+  "version": "0.0.5",
+  "description": "Quản lý trang Facebook, tin nhắn Messenger và quảng cáo Meta.",
   "author": {
     "name": "Toan Doan",
     "email": "toandev.95@gmail.com"
@@ -23,19 +23,11 @@
               "properties": {
                 "accessToken": {
                   "type": "string",
-                  "title": "Meta access token",
+                  "title": "Mã truy cập Meta",
                   "minLength": 1,
                   "pattern": "\\S",
                   "writeOnly": true,
-                  "description": "User hoặc System User token với quyền cho tài sản cần dùng."
-                },
-                "threadsToken": {
-                  "type": "string",
-                  "title": "Threads access token",
-                  "minLength": 1,
-                  "pattern": "\\S",
-                  "writeOnly": true,
-                  "description": "Token riêng cho Threads; không dùng chung token Meta."
+                  "description": "Mã của người dùng hoặc tài khoản hệ thống, có quyền với trang và tài khoản quảng cáo cần dùng."
                 },
                 "graphVersion": {
                   "type": "string",
@@ -44,18 +36,10 @@
                   "default": "v26.0"
                 }
               },
-              "anyOf": [
-                {
-                  "required": ["accessToken"]
-                },
-                {
-                  "required": ["threadsToken"]
-                }
-              ]
+              "required": ["accessToken"]
             },
             "env": {
               "META_ACCESS_TOKEN": "accessToken",
-              "THREADS_ACCESS_TOKEN": "threadsToken",
               "META_GRAPH_API_VERSION": "graphVersion"
             }
           }
